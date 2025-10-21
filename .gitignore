@@ -1,0 +1,18 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Node
+fridge-to-fork-magic-42/node_modules/
+fridge-to-fork-magic-42/.vite/
+fridge-to-fork-magic-42/dist/
+
+# Env & local config
+.env
+fridge-to-fork-magic-42/.env
+*.env.local
+
+# OS/Editor
+.DS_Store
+.vscode/
