@@ -3,6 +3,9 @@ import { useQuery } from "@tanstack/react-query"
 import { supabase } from "../lib/supabaseClient"
 import RelatedRecipes from "../components/RelatedRecipes"
 import { fmtKcal, fmtGrams } from "../lib/format"
+import FavoriteButton from "../components/FavoriteButton"
+import { decodeEntities } from "@/lib/text"
+
 
 type RecipeRow = {
   id: string
@@ -67,7 +70,7 @@ export default function RecipePage() {
         />
         <div className="absolute inset-0 bg-gradient-to-t from-background via-background/70 to-transparent" />
         <div className="absolute bottom-0 left-0 w-full px-4 py-6 container mx-auto">
-          <h1 className="text-3xl font-bold drop-shadow-md">{r.title}</h1>
+          <h1 className="text-3xl font-bold drop-shadow-md">{decodeEntities(r.title)}</h1>
           <div className="mt-2 flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
             {r.time_min != null && <span>⏱ {r.time_min} min</span>}
             {(r.yield_count || r.servings_raw) && (

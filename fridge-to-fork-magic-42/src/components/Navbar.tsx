@@ -1,31 +1,49 @@
-import { ChefHat, User } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Link, useLocation, useNavigate } from "react-router-dom"
+import { useAuth } from "../lib/auth"
+import { supabase } from "../lib/supabaseClient"
 
-export const Navbar = () => {
+const NavLink = ({ to, children }: { to: string; children: React.ReactNode }) => {
+  const loc = useLocation()
+  const active = loc.pathname === to
   return (
-    <nav className="sticky top-0 z-50 w-full border-b bg-card/95 backdrop-blur-sm">
-      <div className="container mx-auto px-4">
-        <div className="flex h-16 items-center justify-between">
-          <div className="flex items-center gap-2">
-            <ChefHat className="w-8 h-8 text-primary" />
-            <span className="text-2xl font-bold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
-              RecipeAI
-            </span>
-          </div>
+    <Link to={to} className={`px-3 py-2 rounded-md text-sm ${active ? "bg-muted" : "hover:bg-muted"}`}>
+      {children}
+    </Link>
+  )
+}
 
-          <div className="flex items-center gap-4">
-            <Button variant="ghost" size="sm" className="hidden sm:flex">
-              My Recipes
-            </Button>
-            <Button variant="ghost" size="sm" className="hidden sm:flex">
-              Favorites
-            </Button>
-            <Button variant="outline" size="icon">
-              <User className="w-5 h-5" />
-            </Button>
-          </div>
+export default function Navbar() {
+  const { user } = useAuth()
+  const nav = useNavigate()
+
+  async function signOut() {
+    await supabase.auth.signOut()
+    nav("/")
+  }
+
+  return (
+    <header className="border-b bg-background">
+      <div className="container mx-auto flex items-center justify-between px-4 py-3">
+        <Link to="/" className="text-lg font-bold">BestRecipes</Link>
+
+        <nav className="flex items-center gap-2">
+          <NavLink to="/">Home</NavLink>
+          <NavLink to="/favorites">Favorites</NavLink>
+          <NavLink to="/my">My Recipes</NavLink>
+          <NavLink to="/submit">Contribute</NavLink>
+        </nav>
+
+        <div className="flex items-center gap-2">
+          {user ? (
+            <>
+              <NavLink to="/profile">Profile</NavLink>
+              <button onClick={signOut} className="px-3 py-2 rounded-md text-sm border hover:bg-muted">Sign out</button>
+            </>
+          ) : (
+            <NavLink to="/signin">Sign in</NavLink>
+          )}
         </div>
       </div>
-    </nav>
-  );
-};
+    </header>
+  )
+}

@@ -1,27 +1,34 @@
-import { Toaster } from "@/components/ui/toaster";
-import { Toaster as Sonner } from "@/components/ui/sonner";
-import { TooltipProvider } from "@/components/ui/tooltip";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
-import Index from "./pages/Index";
-import NotFound from "./pages/NotFound";
+// src/App.tsx
+import React from "react"
+import { Routes, Route, Navigate } from "react-router-dom"
 
-const queryClient = new QueryClient();
+import Navbar from "./components/Navbar"
 
-const App = () => (
-  <QueryClientProvider client={queryClient}>
-    <TooltipProvider>
-      <Toaster />
-      <Sonner />
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Index />} />
-          {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-          <Route path="*" element={<NotFound />} />
-        </Routes>
-      </BrowserRouter>
-    </TooltipProvider>
-  </QueryClientProvider>
-);
+import Index from "./pages/Index"
+import Recipe from "./pages/Recipe"
+import Profile from "./pages/Profile"
+import SignIn from "./pages/SignIn"
+import FavoritesPage from "./pages/Favorites"
+import MyRecipesPage from "./pages/MyRecipes"
+import SubmitRecipePage from "./pages/SubmitRecipe"
 
-export default App;
+export default function App() {
+  return (
+    <>
+      <Navbar />
+      <Routes>
+        <Route path="/" element={<Index />} />
+        <Route path="/recipe/:id" element={<Recipe />} />
+
+        <Route path="/signin" element={<SignIn />} />
+        <Route path="/profile" element={<Profile />} />
+
+        <Route path="/favorites" element={<FavoritesPage />} />
+        <Route path="/my" element={<MyRecipesPage />} />
+        <Route path="/submit" element={<SubmitRecipePage />} />
+
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </>
+  )
+}

@@ -1,62 +1,93 @@
-import { useState } from "react";
-import { Filter } from "lucide-react";
-import { Navbar } from "@/components/Navbar";
-import { SearchBar } from "@/components/SearchBar";
-import { RecipeCard } from "@/components/RecipeCard";
-import { FilterPanel } from "@/components/FilterPanel";
-import { Button } from "@/components/ui/button";
-import type { Recipe } from "@/types/recipe";
-import { useRecipes, type RecipeFilters } from "@/hooks/useRecipes";
-import heroImage from "@/assets/hero-cooking.jpg";
+// src/pages/Index.tsx
+import { useEffect, useState } from "react"
+import { useQuery } from "@tanstack/react-query"
+import { supabase } from "../lib/supabaseClient"
+import { RecipeCard } from "../components/RecipeCard" // <-- named import
+
+type RecipeRow = {
+  id: string
+  title: string
+  image_url: string | null
+  time_min: number | null
+  nutrition: { kcal?: number | null } | null
+  tags: string[] | null
+}
+
+async function fetchRecipes(q: string): Promise<RecipeRow[]> {
+  let query = supabase
+    .from("recipes")
+    .select("id,title,image_url,time_min,nutrition,tags")
+    .limit(40)
+
+  if (q.trim()) {
+    query = query.ilike("title", `%${q.trim()}%`)
+  }
+
+  const { data, error } = await query
+  if (error) throw error
+  return (data ?? []) as RecipeRow[]
+}
 
 export default function Index() {
-  const [filters, setFilters] = useState<RecipeFilters>({});
-  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState("")
 
-  const { data: recipes = [], isLoading, error } = useRecipes(filters);
+  // debounce the search input
+  const [debouncedQ, setDebouncedQ] = useState(q)
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedQ(q), 300)
+    return () => clearTimeout(t)
+  }, [q])
+
+  const { data = [], isLoading, isError } = useQuery<RecipeRow[]>({
+    queryKey: ["home", "recipes", debouncedQ],
+    queryFn: () => fetchRecipes(debouncedQ),
+    staleTime: 60_000,
+  })
 
   return (
-    <div className="min-h-screen bg-background">
-      <Navbar />
+    <div className="container mx-auto px-4 py-8">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <h1 className="text-2xl font-bold">Discover Your Next Favorite Recipe</h1>
 
-      {/* Hero */}
-      <section className="relative h-[420px] overflow-hidden">
-        <img src={heroImage} alt="Cooking" className="absolute inset-0 w-full h-full object-cover" />
-        <div className="absolute inset-0 bg-gradient-to-b from-background/20 via-background/60 to-background"></div>
-        <div className="relative container mx-auto px-4 h-full flex flex-col justify-center items-center text-center">
-          <h1 className="text-4xl md:text-6xl font-bold mb-4">Discover Your Next <span className="bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">Favorite Recipe</span></h1>
-          <p className="text-lg text-muted-foreground mb-6 max-w-2xl">Find recipes based on what's in your fridge and your nutrition goals.</p>
-          <SearchBar onSearch={(q) => setFilters(prev => ({ ...prev, q }))} />
-          <div className="mt-4">
-            <Button variant="outline" className="gap-2" onClick={() => setOpen(true)}><Filter className="w-4 h-4" /> All Filters</Button>
+        {/* Search bar */}
+        <div className="w-full sm:w-[420px]">
+          <div className="relative">
+            <input
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Search recipes…"
+              className="w-full rounded-xl border px-4 py-2.5 pr-10 text-sm focus:outline-none focus:ring-2 focus:ring-green-600"
+            />
+            <span className="absolute right-3 top-1/2 -translate-y-1/2 select-none">🔎</span>
           </div>
         </div>
-      </section>
+      </div>
 
-      {/* Results */}
-      <main className="container mx-auto px-4 py-8">
-        {isLoading && <div className="text-muted-foreground">Loading recipes…</div>}
-        {error && <div className="text-red-500">Failed to load recipes.</div>}
-        {!isLoading && recipes.length === 0 && <div className="text-muted-foreground">No recipes match your filters.</div>}
+      <div className="mt-6">
+        {isLoading && <div>Loading…</div>}
+        {isError && <div className="text-red-600">Failed to load recipes.</div>}
+        {!isLoading && !isError && data.length === 0 && (
+          <div className="text-sm text-muted-foreground">
+            No recipes found{debouncedQ ? ` for “${debouncedQ}”` : ""}.
+          </div>
+        )}
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {recipes.map((r: Recipe) => (
-            <RecipeCard
-              key={r.id}
-              id={r.id}
-              title={r.title}
-              image={r.image_url || "/placeholder.svg"}                // use a placeholder for now
-              cookTime={r.time_min ?? 0}
-              calories={r.nutrition?.kcal ?? 0}
-              rating={4.6}                              // optional: compute later
-              difficulty={"Easy"}                       // optional: compute later
-              cuisine={(r.tags?.[0] ?? "—")}
-            />
-          ))}
-        </div>
-      </main>
-
-      <FilterPanel open={open} onOpenChange={setOpen} value={filters} onChange={setFilters} />
+        {data.length > 0 && (
+          <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {data.map((r) => (
+              <RecipeCard
+                key={r.id}
+                id={r.id}
+                title={r.title}
+                image={r.image_url}
+                cookTime={r.time_min}
+                calories={r.nutrition?.kcal ?? null}
+                cuisine={r.tags?.[0] ?? ""}
+              />
+            ))}
+          </div>
+        )}
+      </div>
     </div>
-  );
+  )
 }
